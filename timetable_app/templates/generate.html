@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Generate — Timetable Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Generate Timetable</h1>
+    <p>Run the backtracking solver to create a conflict-free schedule.</p>
+</div>
+
+<!-- Data Readiness -->
+<div class="card gen-card">
+    <div class="card__header">
+        <span class="card__icon">📊</span>
+        <h2 class="card__title">Setup Overview</h2>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box">
+            <span class="stat-value {% if stats.teachers == 0 %}stat-value--warn{% endif %}">{{ stats.teachers }}</span>
+            <span class="stat-label">Teachers</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-value {% if stats.rooms == 0 %}stat-value--warn{% endif %}">{{ stats.rooms }}</span>
+            <span class="stat-label">Rooms</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-value {% if stats.subjects == 0 %}stat-value--warn{% endif %}">{{ stats.subjects }}</span>
+            <span class="stat-label">Subjects</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-value {% if stats.batches == 0 %}stat-value--warn{% endif %}">{{ stats.batches }}</span>
+            <span class="stat-label">Batches</span>
+        </div>
+    </div>
+
+    {% if stats.teachers == 0 or stats.rooms == 0 or stats.subjects == 0 or stats.batches == 0 %}
+    <div class="gen-warning">
+        ⚠️ Some data is missing. <a href="{{ url_for('setup') }}">Go to Setup</a> to add the required entries.
+    </div>
+    {% endif %}
+
+    {% if stats.existing > 0 %}
+    <div class="gen-info">
+        📅 A timetable already exists ({{ stats.existing }} slots). Generating a new one will <strong>overwrite</strong> it.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Generate Button -->
+<div class="card gen-card" style="margin-top: 1.5rem;">
+    <div class="card__header">
+        <span class="card__icon">⚙️</span>
+        <h2 class="card__title">Run Solver</h2>
+    </div>
+    <p class="card__subtitle">
+        The algorithm uses backtracking to fill every non-break slot while respecting
+        teacher overlap, room overlap, lab double-periods, max consecutive, max daily,
+        and unavailability constraints.
+    </p>
+
+    <form action="{{ url_for('generate') }}" method="POST">
+        <button type="submit" class="btn btn--generate" id="generate-btn"
+                {% if stats.teachers == 0 or stats.rooms == 0 or stats.subjects == 0 or stats.batches == 0 %}disabled{% endif %}>
+            🚀 Generate Timetable
+        </button>
+    </form>
+</div>
+
+<!-- Result -->
+{% if result %}
+<div class="card gen-card result-card {% if result.success %}result-card--success{% else %}result-card--error{% endif %}" style="margin-top: 1.5rem;">
+    <div class="card__header">
+        <span class="card__icon">{% if result.success %}✅{% else %}❌{% endif %}</span>
+        <h2 class="card__title">{% if result.success %}Success{% else %}Failed{% endif %}</h2>
+    </div>
+
+    <p class="result-message">{{ result.message }}</p>
+
+    <div class="result-meta">
+        <span>🔄 Iterations: <strong>{{ result.iterations | default(0) }}</strong></span>
+        {% if result.success %}
+        <span>📦 Slots filled: <strong>{{ result.filled }}</strong></span>
+        <span>🎓 Batches: <strong>{{ result.batches }}</strong></span>
+        {% endif %}
+    </div>
+
+    {% if result.success %}
+    <a href="{{ url_for('view') }}" class="btn btn--primary" style="margin-top: 1rem;">
+        📅 View Timetable →
+    </a>
+    {% else %}
+    <a href="{{ url_for('setup') }}" class="btn btn--primary" style="margin-top: 1rem;">
+        🔧 Back to Setup →
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

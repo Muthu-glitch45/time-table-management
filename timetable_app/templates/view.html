@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}View Timetable — Timetable Manager{% endblock %}
+
+{% block content %}
+<div class="page-header view-header-row">
+    <div>
+        <h1>Timetable Schedule</h1>
+        <p>View generated timetable by Batch, Teacher, or Room.</p>
+    </div>
+    {% if total_generated > 0 %}
+    <div class="view-header-actions">
+        <button onclick="window.print()" class="btn btn--primary btn--print">
+            🖨️ Print / Save PDF
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+{% if total_generated == 0 %}
+<div class="card gen-card" style="text-align: center; padding: 3rem 1.5rem;">
+    <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📅</div>
+    <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">No Timetable Generated Yet</h2>
+    <p class="text-muted" style="margin-bottom: 1.5rem; max-width: 480px; margin-left: auto; margin-right: auto;">
+        You haven't generated a timetable schedule yet. Configure your setup data and run the solver.
+    </p>
+    <a href="{{ url_for('generate') }}" class="btn btn--primary">
+        🚀 Go to Generator →
+    </a>
+</div>
+{% else %}
+
+<!-- View Controls / Filter Bar -->
+<div class="card view-filter-card">
+    <form method="GET" action="{{ url_for('view') }}" class="view-filter-form">
+        <div class="view-tabs">
+            <a href="{{ url_for('view', type='batch') }}" 
+               class="view-tab {% if view_type == 'batch' %}active{% endif %}">
+               🎓 By Batch
+            </a>
+            <a href="{{ url_for('view', type='teacher') }}" 
+               class="view-tab {% if view_type == 'teacher' %}active{% endif %}">
+               👨‍🏫 By Teacher
+            </a>
+            <a href="{{ url_for('view', type='room') }}" 
+               class="view-tab {% if view_type == 'room' %}active{% endif %}">
+               🏫 By Room
+            </a>
+        </div>
+
+        <input type="hidden" name="type" value="{{ view_type }}">
+
+        <div class="form-group view-select-group">
+            <label for="view-id">
+                Select 
+                {% if view_type == 'batch' %}Batch{% elif view_type == 'teacher' %}Teacher{% else %}Room{% endif %}
+            </label>
+            <select id="view-id" name="id" onchange="this.form.submit()">
+                {% if view_type == 'batch' %}
+                    {% for b in batches %}
+                    <option value="{{ b.id }}" {% if view_id == b.id %}selected{% endif %}>{{ b.name }} ({{ b.department }})</option>
+                    {% endfor %}
+                {% elif view_type == 'teacher' %}
+                    {% for t in teachers %}
+                    <option value="{{ t.id }}" {% if view_id == t.id %}selected{% endif %}>{{ t.name }} ({{ t.department }})</option>
+                    {% endfor %}
+                {% elif view_type == 'room' %}
+                    {% for r in rooms %}
+                    <option value="{{ r.id }}" {% if view_id == r.id %}selected{% endif %}>Room {{ r.number }} ({{ r.type }})</option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+        </div>
+    </form>
+</div>
+
+<!-- Printable Timetable Sheet -->
+<div class="card timetable-sheet">
+    <div class="sheet-header">
+        <div class="sheet-title">
+            {% if selected_entity %}
+                <h2>
+                    {% if view_type == 'batch' %}
+                        🎓 {{ selected_entity.name }} <span class="badge">{{ selected_entity.department }}</span>
+                    {% elif view_type == 'teacher' %}
+                        👨‍🏫 {{ selected_entity.name }} <span class="badge">{{ selected_entity.department }}</span>
+                    {% elif view_type == 'room' %}
+                        🏫 Room {{ selected_entity.number }} <span class="badge badge--{{ selected_entity.type | lower }}">{{ selected_entity.type }}</span>
+                    {% endif %}
+                </h2>
+            {% else %}
+                <h2>Timetable</h2>
+            {% endif %}
+        </div>
+        <div class="sheet-meta">
+            <span>Weekly Schedule</span>
+        </div>
+    </div>
+
+    <div class="timetable-grid-wrap">
+        <table class="timetable-grid">
+            <thead>
+                <tr>
+                    <th class="th-day">Day / Period</th>
+                    {% for p in periods %}
+                    <th class="th-period {% if p == saved_breaks.lunch_period or p == saved_breaks.interval_period %}th-break{% endif %}">
+                        <div class="period-num">
+                            {% if p == saved_breaks.lunch_period %}
+                                🍕 Lunch
+                            {% elif p == saved_breaks.interval_period %}
+                                ☕ Break
+                            {% else %}
+                                Period {{ p }}
+                            {% endif %}
+                        </div>
+                        {% if p in timings %}
+                        <div class="period-time">{{ timings[p].start_time }} - {{ timings[p].end_time }}</div>
+                        {% endif %}
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in days %}
+                <tr>
+                    <td class="td-day">{{ day }}</td>
+                    {% for p in periods %}
+                        {% if p == saved_breaks.lunch_period %}
+                            <td class="td-break td-lunch">
+                                <span class="break-tag">LUNCH BREAK</span>
+                            </td>
+                        {% elif p == saved_breaks.interval_period %}
+                            <td class="td-break td-interval">
+                                <span class="break-tag">INTERVAL</span>
+                            </td>
+                        {% else %}
+                            {% set cell = grid[day][p] %}
+                            <td class="td-slot {% if cell and cell.subject_type == 'Lab' %}td-slot--lab{% endif %}">
+                                {% if cell %}
+                                    <div class="slot-card">
+                                        <div class="slot-subject">
+                                            {{ cell.subject_name }}
+                                            <span class="badge badge--{{ cell.subject_type | lower }}">{{ cell.subject_type }}</span>
+                                        </div>
+                                        <div class="slot-details">
+                                            {% if view_type != 'teacher' %}
+                                                <span class="slot-detail">👨‍🏫 {{ cell.teacher_name }}</span>
+                                            {% endif %}
+                                            {% if view_type != 'batch' %}
+                                                <span class="slot-detail">🎓 {{ cell.batch_name }}</span>
+                                            {% endif %}
+                                            {% if view_type != 'room' %}
+                                                <span class="slot-detail">🏫 {{ cell.room_number }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="slot-empty">—</div>
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}

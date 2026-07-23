@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+{% block title %}Setup — Timetable Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Setup</h1>
+    <p>Add teachers, rooms, subjects, and batches to build your timetable.</p>
+</div>
+
+<div class="setup-grid">
+
+    <!-- ═══════════ Add Teacher ═══════════ -->
+    <div class="card setup-card">
+        <div class="card__header">
+            <span class="card__icon">👨‍🏫</span>
+            <h2 class="card__title">Add Teacher</h2>
+        </div>
+        <form action="{{ url_for('add_teacher') }}" method="POST" class="form-row">
+            <div class="form-group">
+                <label for="teacher-name">Teacher Name</label>
+                <input type="text" id="teacher-name" name="name" placeholder="e.g. Dr. Smith" required>
+            </div>
+            <div class="form-group">
+                <label for="teacher-dept">Department</label>
+                <input type="text" id="teacher-dept" name="department" placeholder="e.g. CSE" required>
+            </div>
+            <button type="submit" class="btn btn--primary">Add</button>
+        </form>
+
+        {% if teachers %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in teachers %}
+                    <tr>
+                        <td class="cell-id">{{ t.id }}</td>
+                        <td>{{ t.name }}</td>
+                        <td><span class="badge">{{ t.department }}</span></td>
+                        <td class="cell-action">
+                            <form action="{{ url_for('delete_item', table='teachers', item_id=t.id) }}" method="POST">
+                                <button type="submit" class="btn-icon btn-icon--danger" title="Delete">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No teachers added yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- ═══════════ Add Room ═══════════ -->
+    <div class="card setup-card">
+        <div class="card__header">
+            <span class="card__icon">🏫</span>
+            <h2 class="card__title">Add Room</h2>
+        </div>
+        <form action="{{ url_for('add_room') }}" method="POST" class="form-row">
+            <div class="form-group">
+                <label for="room-number">Room Number</label>
+                <input type="text" id="room-number" name="number" placeholder="e.g. A-101" required>
+            </div>
+            <div class="form-group">
+                <label for="room-capacity">Capacity</label>
+                <input type="number" id="room-capacity" name="capacity" placeholder="e.g. 60" min="1" required>
+            </div>
+            <div class="form-group">
+                <label for="room-type">Type</label>
+                <select id="room-type" name="type" required>
+                    <option value="" disabled selected>Select…</option>
+                    <option value="Theory">Theory</option>
+                    <option value="Lab">Lab</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn--primary">Add</button>
+        </form>
+
+        {% if rooms %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Room No.</th>
+                        <th>Capacity</th>
+                        <th>Type</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rooms %}
+                    <tr>
+                        <td class="cell-id">{{ r.id }}</td>
+                        <td>{{ r.number }}</td>
+                        <td>{{ r.capacity }}</td>
+                        <td><span class="badge badge--{{ r.type | lower }}">{{ r.type }}</span></td>
+                        <td class="cell-action">
+                            <form action="{{ url_for('delete_item', table='rooms', item_id=r.id) }}" method="POST">
+                                <button type="submit" class="btn-icon btn-icon--danger" title="Delete">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No rooms added yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- ═══════════ Add Subject ═══════════ -->
+    <div class="card setup-card">
+        <div class="card__header">
+            <span class="card__icon">📚</span>
+            <h2 class="card__title">Add Subject</h2>
+        </div>
+        <form action="{{ url_for('add_subject') }}" method="POST" class="form-row">
+            <div class="form-group">
+                <label for="subject-name">Subject Name</label>
+                <input type="text" id="subject-name" name="name" placeholder="e.g. Data Structures" required>
+            </div>
+            <div class="form-group">
+                <label for="subject-dept">Department</label>
+                <input type="text" id="subject-dept" name="department" placeholder="e.g. CSE" required>
+            </div>
+            <div class="form-group">
+                <label for="subject-type">Type</label>
+                <select id="subject-type" name="type" required>
+                    <option value="" disabled selected>Select…</option>
+                    <option value="Theory">Theory</option>
+                    <option value="Lab">Lab</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn--primary">Add</button>
+        </form>
+
+        {% if subjects %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Subject</th>
+                        <th>Department</th>
+                        <th>Type</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in subjects %}
+                    <tr>
+                        <td class="cell-id">{{ s.id }}</td>
+                        <td>{{ s.name }}</td>
+                        <td><span class="badge">{{ s.department }}</span></td>
+                        <td><span class="badge badge--{{ s.type | lower }}">{{ s.type }}</span></td>
+                        <td class="cell-action">
+                            <form action="{{ url_for('delete_item', table='subjects', item_id=s.id) }}" method="POST">
+                                <button type="submit" class="btn-icon btn-icon--danger" title="Delete">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No subjects added yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- ═══════════ Add Batch ═══════════ -->
+    <div class="card setup-card">
+        <div class="card__header">
+            <span class="card__icon">🎓</span>
+            <h2 class="card__title">Add Batch</h2>
+        </div>
+        <form action="{{ url_for('add_batch') }}" method="POST" class="form-row">
+            <div class="form-group">
+                <label for="batch-name">Batch Name</label>
+                <input type="text" id="batch-name" name="name" placeholder="e.g. 3rd Year CSE A" required>
+            </div>
+            <div class="form-group">
+                <label for="batch-dept">Department</label>
+                <input type="text" id="batch-dept" name="department" placeholder="e.g. CSE" required>
+            </div>
+            <button type="submit" class="btn btn--primary">Add</button>
+        </form>
+
+        {% if batches %}
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Batch</th>
+                        <th>Department</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in batches %}
+                    <tr>
+                        <td class="cell-id">{{ b.id }}</td>
+                        <td>{{ b.name }}</td>
+                        <td><span class="badge">{{ b.department }}</span></td>
+                        <td class="cell-action">
+                            <form action="{{ url_for('delete_item', table='batches', item_id=b.id) }}" method="POST">
+                                <button type="submit" class="btn-icon btn-icon--danger" title="Delete">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">No batches added yet.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PHASE 2: Timings, Breaks & Staff Constraints
+     ═══════════════════════════════════════════════════════════════ -->
+<form action="{{ url_for('save_timings_constraints') }}" method="POST" id="timings-form">
+
+    <div class="section-divider">
+        <span>⏱ Timings & Constraints</span>
+    </div>
+
+    <!-- ═══════════ Section A: Period Timings ═══════════ -->
+    <div class="card setup-card">
+        <div class="card__header">
+            <span class="card__icon">🕐</span>
+            <h2 class="card__title">Period Timings</h2>
+        </div>
+        <p class="card__subtitle">Set the start and end time for each of the 7 periods.</p>
+
+        <div class="timings-grid">
+            {% for p in periods %}
+            <div class="timing-row">
+                <span class="timing-label">Period {{ p }}</span>
+                <div class="timing-inputs">
+                    <div class="form-group form-group--compact">
+                        <label for="start-{{ p }}">Start</label>
+                        <input type="time" id="start-{{ p }}" name="start_time_{{ p }}"
+                               value="{{ timings.get(p, {}).get('start_time', '') }}" required>
+                    </div>
+                    <span class="timing-arrow">→</span>
+                    <div class="form-group form-group--compact">
+                        <label for="end-{{ p }}">End</label>
+                        <input type="time" id="end-{{ p }}" name="end_time_{{ p }}"
+                               value="{{ timings.get(p, {}).get('end_time', '') }}" required>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ═══════════ Section B: Breaks ═══════════ -->
+    <div class="card setup-card" style="margin-top: 1.5rem;">
+        <div class="card__header">
+            <span class="card__icon">☕</span>
+            <h2 class="card__title">Breaks</h2>
+        </div>
+        <p class="card__subtitle">Choose which periods are reserved for lunch and a short interval.</p>
+
+        <div class="breaks-row">
+            <div class="form-group">
+                <label for="lunch-period">Select Lunch Break Period</label>
+                <select id="lunch-period" name="lunch_period" required>
+                    {% for p in periods %}
+                    <option value="{{ p }}" {% if saved_breaks.lunch_period == p %}selected{% endif %}>Period {{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="interval-period">Select Interval / Short Break Period</label>
+                <select id="interval-period" name="interval_period" required>
+                    {% for p in periods %}
+                    <option value="{{ p }}" {% if saved_breaks.interval_period == p %}selected{% endif %}>Period {{ p }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ Section C: Staff Constraints ═══════════ -->
+    <div class="card setup-card" style="margin-top: 1.5rem;">
+        <div class="card__header">
+            <span class="card__icon">⚠️</span>
+            <h2 class="card__title">Staff Constraints</h2>
+        </div>
+        <p class="card__subtitle">Set limits and mark unavailable slots for each teacher.</p>
+
+        {% if teachers %}
+        <div class="constraints-list">
+            {% for t in teachers %}
+            {% set tc = constraints.get(t.id, {}) %}
+            <div class="constraint-card">
+                <div class="constraint-header">
+                    <span class="constraint-name">{{ t.name }}</span>
+                    <span class="badge">{{ t.department }}</span>
+                </div>
+
+                <div class="constraint-inputs">
+                    <div class="form-group form-group--compact">
+                        <label for="max-consec-{{ t.id }}">Max Consecutive Lectures</label>
+                        <input type="number" id="max-consec-{{ t.id }}" name="max_consecutive_{{ t.id }}"
+                               value="{{ tc.get('max_consecutive', 2) }}" min="1" max="7">
+                    </div>
+                    <div class="form-group form-group--compact">
+                        <label for="max-daily-{{ t.id }}">Max Periods per Day</label>
+                        <input type="number" id="max-daily-{{ t.id }}" name="max_daily_{{ t.id }}"
+                               value="{{ tc.get('max_daily', 5) }}" min="1" max="7">
+                    </div>
+                </div>
+
+                <div class="availability-grid-wrap">
+                    <p class="avail-label">Click to mark <strong>Unavailable</strong></p>
+                    <table class="avail-grid">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                {% for p in periods %}
+                                <th>P{{ p }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for day in days %}
+                            <tr>
+                                <td class="avail-day">{{ day }}</td>
+                                {% for p in periods %}
+                                {% set is_checked = tc.get('unavailable', []) %}
+                                <td>
+                                    <label class="avail-cell">
+                                        <input type="checkbox"
+                                               name="unavail_{{ t.id }}_{{ day }}_{{ p }}"
+                                               value="1"
+                                               {% if [day, p] in is_checked or (day, p) in is_checked %}checked{% endif %}>
+                                        <span class="avail-box"></span>
+                                    </label>
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-state">Add teachers above to configure their constraints.</p>
+        {% endif %}
+    </div>
+
+    <!-- Save Button -->
+    <div class="save-bar">
+        <button type="submit" class="btn btn--save">
+            💾 Save Timings & Constraints
+        </button>
+    </div>
+
+</form>
+{% endblock %}
